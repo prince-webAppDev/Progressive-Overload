@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RunType {
+  EASY
+  TEMPO
+  INTERVAL
+  LONG
+  RACE
+  RECOVERY
+}
+
+model User {
+  id             String       @id @default(uuid())
+  email          String       @unique
+  name           String
+  passwordHash   String
+  weightUnit     String       @default("kg")
+  distanceUnit   String       @default("km")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  exercises      Exercise[]
+  gymWorkouts    GymWorkout[]
+  runs           RunLog[]
+}
+
+model Exercise {
+  id          String   @id @default(uuid())
+  userId      String?
+  name        String
+  muscleGroup String
+  equipment   String   @default("Barbell")
+  isCustom    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets        GymSet[]
+
+  @@unique([userId, name])
+  @@index([muscleGroup])
+}
+
+model GymWorkout {
+  id              String   @id @default(uuid())
+  userId          String
+  title           String
+  date            DateTime @default(now())
+  durationMinutes Int?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets            GymSet[]
+
+  @@index([userId, date])
+}
+
+model GymSet {
+  id           String     @id @default(uuid())
+  workoutId    String
+  exerciseId   String
+  setNumber    Int
+  weight       Float
+  reps         Int
+  rpe          Float?
+  isWarmup     Boolean    @default(false)
+  isPR         Boolean    @default(false)
+  estimated1RM Float
+  volume       Float
+  notes        String?
+  createdAt    DateTime   @default(now())
+
+  workout      GymWorkout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise     Exercise   @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+
+  @@index([workoutId])
+  @@index([exerciseId, createdAt])
+}
+
+model RunLog {
+  id              String   @id @default(uuid())
+  userId          String
+  title           String
+  runType         RunType  @default(EASY)
+  distanceKm      Float
+  durationSeconds Int
+  paceSecPerKm    Float
+  elevationGainM  Int?
+  avgHeartRate    Int?
+  perceivedEffort Int?
+  isPR            Boolean  @default(false)
+  notes           String?
+  date            DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([userId, runType])
+}
